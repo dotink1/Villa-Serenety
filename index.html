@@ -1,1 +1,1082 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Villa Serenity — Guest Welcome Guide</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Map (OpenStreetMap - No Paid API Key Required) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #F7F7F9;
+      --bg-card: #FFFFFF;
+      --text-primary: #171717;
+      --text-secondary: #777780;
+      --accent: #303D57;
+      --accent-hover: #232D41;
+      --accent-soft: #E5F5EF;
+      --border: #E8E8ED;
+
+      --radius-xl: 24px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+
+      --shadow-card: 0 6px 24px rgba(23, 23, 23, 0.04);
+      --shadow-float: 0 12px 32px rgba(23, 23, 23, 0.09);
+      --shadow-btn: 0 6px 16px rgba(48, 61, 87, 0.18);
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-btn);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 11px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .guest-app {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .guest-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: calc(24px + var(--safe-top)) 20px calc(116px + var(--safe-bottom)) 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .guest-container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .guest-view {
+      display: none;
+    }
+
+    .guest-view.active {
+      display: block;
+      animation: guestFadeIn 0.24s ease;
+    }
+
+    @keyframes guestFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .stay-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stay-welcome-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .stay-property-title {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .stay-tagline {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .stay-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #FFFFFF;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      background: var(--accent-soft);
+    }
+
+    .stay-hero-wrap {
+      position: relative;
+      width: 100%;
+      height: 260px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+      background: #E8E8ED;
+    }
+
+    .stay-hero-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .stay-dates-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stay-time-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .stay-time-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .stay-time-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stay-time-sub {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .section-heading-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0 10px;
+    }
+
+    .section-heading {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .essentials-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .essential-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .essential-item:hover {
+      border-color: rgba(48, 61, 87, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .essential-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .essential-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .essential-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .essential-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .essential-chevron {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .concierge-banner {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      height: 156px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .concierge-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .concierge-banner-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(23, 23, 23, 0.15) 0%, rgba(23, 23, 23, 0.72) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px;
+      color: #FFFFFF;
+    }
+
+    .concierge-banner-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .concierge-banner-sub {
+      font-size: 12px;
+      opacity: 0.92;
+    }
+
+    .category-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .cat-pill {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .cat-pill.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+      box-shadow: var(--shadow-btn);
+    }
+
+    .rec-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .rec-card-img {
+      width: 100%;
+      height: 158px;
+      object-fit: cover;
+      background: var(--bg-main);
+    }
+
+    .rec-card-body {
+      padding: 14px;
+    }
+
+    .rec-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+
+    .rec-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .rec-card-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .rec-card-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .rec-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rec-address {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .rec-link-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+    }
+
+    .emergency-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .call-pill-btn {
+      background: var(--accent);
+      color: #FFFFFF;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .map-top-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .map-canvas-box {
+      width: 100%;
+      height: 290px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+      background: #EAECEF;
+      z-index: 1;
+    }
+
+    .map-place-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .map-dir-btn {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .doc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .doc-icon-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .doc-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .floating-nav-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      padding: 0 14px calc(12px + var(--safe-bottom)) 14px;
+      pointer-events: none;
+    }
+
+    .floating-nav {
+      pointer-events: auto;
+      max-width: 460px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow-float);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px;
+      gap: 4px;
+    }
+
+    .nav-tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 7px 4px;
+      border-radius: 18px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .nav-tab-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(23, 23, 23, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: guestFadeIn 0.18s ease;
+    }
+
+    .modal-panel {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      max-width: 680px;
+      width: 100%;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-float);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      font-size: 14px;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 200;
+      background: var(--accent);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="guestAppMount" class="guest-app" style="min-height:100dvh;"></div>
+
+  <div class="modal-backdrop" id="appModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Details</h2>
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
+
+  <script>
+    const GUEST_DATA = {
+      lang: "en",
+      property: {
+        welcomeLabel: "Welcome to",
+        name: "Villa Serenity",
+        tagline: "Your private coastal sanctuary",
+        address: "12 Palm Avenue, Cannes, France",
+        hostPhone: "+33 6 12 34 56 78",
+        checkInTime: "From 3:00 PM",
+        checkInDate: "",
+        checkOutTime: "Until 11:00 AM",
+        checkOutDate: "",
+        logo: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#E5F5EF"/><path d="M28 62L60 34L92 62V88C92 90.2 90.2 92 88 92H32C29.8 92 28 90.2 28 88V62Z" fill="none" stroke="#303D57" stroke-width="5" stroke-linejoin="round"/><path d="M50 92V68H70V92" fill="none" stroke="#303D57" stroke-width="5" stroke-linejoin="round"/></svg>`),
+        heroImage: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DCE8F5"/><stop offset="100%" stop-color="#E5F5EF"/></linearGradient></defs><rect width="900" height="520" fill="url(#sky)"/><path d="M0 340 Q240 295 480 345 T900 330 L900 520 L0 520 Z" fill="#303D57" opacity="0.12"/><rect x="210" y="190" width="480" height="155" rx="18" fill="#FFFFFF" stroke="#D5D7E0" stroke-width="2"/><polygon points="190,195 450,105 710,195" fill="#303D57"/><rect x="255" y="235" width="95" height="75" rx="8" fill="#E5F5EF" stroke="#303D57" stroke-width="2"/><rect x="402" y="235" width="95" height="75" rx="8" fill="#E5F5EF" stroke="#303D57" stroke-width="2"/><rect x="550" y="235" width="95" height="110" rx="8" fill="#F7F7F9" stroke="#303D57" stroke-width="2"/><rect x="180" y="365" width="540" height="82" rx="22" fill="#303D57" opacity="0.88"/><text x="450" y="478" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#303D57">Villa Serenity · Luxury Coastal Retreat</text></svg>`),
+        accessInstructions: "Keyless smart lock keypad at the main garden gate. Enter code #4829# followed by the checkmark key. Please lock the gate gently behind you.",
+        wifiName: "Villa_Serenity_5G",
+        wifiPassword: "SerenityGuest2026!",
+        houseRules: "• Quiet hours between 10:00 PM and 8:00 AM.\n• No smoking indoors; outdoor terrace ashtray provided.\n• Please rinse off sand before entering the pool or living area.\n• Maximum 6 registered guests.",
+        directionsNotes: "Located 4 minutes from Palm Beach. Private gated parking is available directly in front of the entrance for up to 2 vehicles.",
+        lat: 43.5513,
+        lng: 7.0174
+      },
+      recommendations: [
+        {
+          id: "rec-1",
+          category: "Restaurants",
+          title: "Le Jardin Provençal",
+          description: "Sunlit Mediterranean courtyard dining featuring fresh line-caught fish and local olive oil.",
+          address: "14 Rue des Oliviers",
+          meta: "5 min walk",
+          url: "https://maps.google.com/?q=Le+Jardin+Provencal+Cannes",
+          lat: 43.5524,
+          lng: 7.0191,
+          photo: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="#E5F5EF"/><circle cx="670" cy="85" r="70" fill="#303D57" opacity="0.08"/><rect x="60" y="265" width="680" height="105" rx="16" fill="#FFFFFF" opacity="0.92"/><text x="90" y="312" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#171717">Le Jardin Provençal</text><text x="90" y="346" font-family="sans-serif" font-size="15" fill="#777780">Curated Local Recommendation</text></svg>`)
+        },
+        {
+          id: "rec-2",
+          category: "Cafés",
+          title: "Café Matin & Roastery",
+          description: "Specialty espresso, warm almond croissants, and shaded morning tables.",
+          address: "8 Place des Fleurs",
+          meta: "4 min walk",
+          url: "https://maps.google.com/?q=Cafe+Matin+Cannes",
+          lat: 43.5506,
+          lng: 7.0158,
+          photo: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="#EEF2F8"/><circle cx="670" cy="85" r="70" fill="#303D57" opacity="0.08"/><rect x="60" y="265" width="680" height="105" rx="16" fill="#FFFFFF" opacity="0.92"/><text x="90" y="312" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#171717">Café Matin &amp; Roastery</text><text x="90" y="346" font-family="sans-serif" font-size="15" fill="#777780">Curated Local Recommendation</text></svg>`)
+        },
+        {
+          id: "rec-3",
+          category: "Activities",
+          title: "Coastal Morning Kayak & Cove Tour",
+          description: "Guided paddle along tranquil turquoise coves with snorkeling stop included.",
+          address: "Port Canto Pier B",
+          meta: "12 min drive",
+          url: "https://maps.google.com/?q=Port+Canto+Cannes",
+          lat: 43.5468,
+          lng: 7.0312,
+          photo: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="#E5F5EF"/><circle cx="670" cy="85" r="70" fill="#303D57" opacity="0.08"/><rect x="60" y="265" width="680" height="105" rx="16" fill="#FFFFFF" opacity="0.92"/><text x="90" y="312" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#171717">Coastal Cove Kayak Tour</text><text x="90" y="346" font-family="sans-serif" font-size="15" fill="#777780">Curated Local Recommendation</text></svg>`)
+        },
+        {
+          id: "rec-4",
+          category: "Services",
+          title: "Private Airport Transfer & Chauffeur",
+          description: "Direct door-to-door transfers from Nice Côte d’Azur Airport (NCE) with flight tracking.",
+          address: "24/7 Dispatch",
+          meta: "35 min transfer",
+          url: "",
+          lat: 43.5535,
+          lng: 7.0142,
+          photo: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="#EEF2F8"/><circle cx="670" cy="85" r="70" fill="#303D57" opacity="0.08"/><rect x="60" y="265" width="680" height="105" rx="16" fill="#FFFFFF" opacity="0.92"/><text x="90" y="312" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#171717">Airport Transfer Service</text><text x="90" y="346" font-family="sans-serif" font-size="15" fill="#777780">Curated Local Recommendation</text></svg>`)
+        },
+        {
+          id: "rec-5",
+          category: "Emergency",
+          title: "Host Concierge Desk (Clara)",
+          description: "Immediate assistance with property access, maintenance, or local reservations.",
+          address: "+33 6 12 34 56 78",
+          meta: "24/7 Host Support",
+          url: "",
+          lat: null,
+          lng: null,
+          photo: ""
+        },
+        {
+          id: "rec-6",
+          category: "Emergency",
+          title: "European Emergency Services",
+          description: "Police, Fire & Medical emergency dispatch.",
+          address: "112",
+          meta: "Emergency Line",
+          url: "",
+          lat: null,
+          lng: null,
+          photo: ""
+        }
+      ],
+      documents: [
+        {
+          id: "doc-1",
+          title: "House Guide & Appliances",
+          category: "House Guide",
+          description: "Climate control, pool safety, espresso machine, and trash schedule.",
+          fileName: "Villa-Serenity-House-Guide.txt",
+          mimeType: "text/plain",
+          dataUrl: "data:text/plain;charset=utf-8," + encodeURIComponent("VILLA SERENITY — HOUSE GUIDE\n\n1. Climate & A/C: Keep windows closed when A/C is active (recommended 22°C).\n2. Kitchen & Espresso: Use filtered water for the espresso machine.\n3. Departure: Please load dishes into the dishwasher and leave keys/fobs on the kitchen island.")
+        },
+        {
+          id: "doc-2",
+          title: "House Rules & Check-out Checklist",
+          category: "Additional Instructions",
+          description: "Simple reminders for a relaxed stay and smooth check-out.",
+          fileName: "House-Rules-Checklist.txt",
+          mimeType: "text/plain",
+          dataUrl: "data:text/plain;charset=utf-8," + encodeURIComponent("HOUSE RULES & CHECK-OUT CHECKLIST\n\n- Quiet hours: 10:00 PM – 8:00 AM\n- Check-out time: Until 11:00 AM\n- Turn off exterior lights and lock garden gate upon departure.")
+        }
+      ]
+    };
+
+    const GUEST_I18N = {
+      en: {
+        navStay: "Stay", navConcierge: "Concierge", navMap: "Map", navDocs: "Docs",
+        checkIn: "Check-in", checkOut: "Check-out", essentialInfo: "Essential Information", tapAnyItem: "Tap any item",
+        essAccess: "Access & Check-in", essAccessSub: "Door codes, arrival steps & key info",
+        essWifi: "Wi-Fi & Internet", essRules: "House Rules", essRulesSub: "Quiet hours & care guidelines",
+        essLocation: "Location & Directions", curatedConcierge: "Curated Local Concierge", aroundStay: "Handpicked spots around",
+        openLink: "Open Link ↗", emergencyContacts: "Emergency & Host Contacts", callBtn: "Call",
+        directionsBtn: "Directions ↗", routeBtn: "Route", mappedPlaces: "Mapped Places", pinsLabel: "pins",
+        guestDocs: "Guest Documents", guestDocsSub: "Guides, instructions & downloadable files", readBtn: "Read", saveBtn: "Save"
+      }
+    };
+
+    let currentTab = 'stay';
+    let activeCategory = 'All';
+    let mapObj = null;
+
+    function gt(key) {
+      const l = GUEST_I18N[GUEST_DATA.lang] ? GUEST_DATA.lang : 'en';
+      return (GUEST_I18N[l] && GUEST_I18N[l][key]) || GUEST_I18N.en[key] || key;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('appModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('appModal').classList.remove('open');
+    }
+
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('appModal').addEventListener('click', (e) => {
+      if (e.target.id === 'appModal') closeModal();
+    });
+
+    function openEssentialModal(type, state) {
+      const p = state.property;
+      let title = 'Information';
+      let html = '';
+      if (type === 'access') {
+        title = gt('essAccess');
+        html = '<p style="margin-bottom:12px;"><strong>' + escapeHtml(gt('checkIn')) + ':</strong> ' + escapeHtml(p.checkInTime || '') + (p.checkInDate ? ' (' + escapeHtml(p.checkInDate) + ')' : '') + '</p><p style="white-space:pre-line;">' + escapeHtml(p.accessInstructions || '') + '</p>';
+      } else if (type === 'wifi') {
+        title = gt('essWifi');
+        html = '<div style="background:var(--bg-main);padding:14px;border-radius:12px;margin-bottom:12px;"><div style="font-size:12px;color:var(--text-secondary);">Network Name</div><div style="font-size:16px;font-weight:700;margin-bottom:10px;">' + escapeHtml(p.wifiName || '') + '</div><div style="font-size:12px;color:var(--text-secondary);">Password</div><div style="font-size:16px;font-weight:700;">' + escapeHtml(p.wifiPassword || '') + '</div></div><button type="button" class="btn btn-primary btn-sm" id="copyWifiBtn">Copy Password</button>';
+      } else if (type === 'rules') {
+        title = gt('essRules');
+        html = '<p style="white-space:pre-line;">' + escapeHtml(p.houseRules || '') + '</p>';
+      } else if (type === 'location') {
+        title = gt('essLocation');
+        html = '<p style="margin-bottom:10px;"><strong>' + escapeHtml(p.address || '') + '</strong></p><p style="white-space:pre-line;margin-bottom:14px;">' + escapeHtml(p.directionsNotes || '') + '</p><a class="btn btn-primary btn-sm" style="text-decoration:none;" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent((p.lat || 0) + ',' + (p.lng || 0)) + '">' + escapeHtml(gt('directionsBtn')) + '</a>';
+      }
+      openModal(title, html);
+      const b = document.getElementById('copyWifiBtn');
+      if (b) b.addEventListener('click', () => { navigator.clipboard?.writeText(p.wifiPassword || ''); showToast('Wi-Fi password copied'); });
+    }
+
+    function openDocModal(docItem) {
+      const isPdf = (docItem.mimeType && docItem.mimeType.includes('pdf')) || (docItem.dataUrl && docItem.dataUrl.startsWith('data:application/pdf'));
+      let html = '<p style="color:var(--text-secondary);margin-bottom:12px;">' + escapeHtml(docItem.description || '') + '</p>';
+      if (isPdf && docItem.dataUrl) {
+        html += '<iframe src="' + docItem.dataUrl + '" style="width:100%;height:420px;border:1px solid var(--border);border-radius:12px;" title="' + escapeHtml(docItem.title || 'Document') + '"></iframe>';
+      } else if (docItem.dataUrl && docItem.dataUrl.startsWith('data:text/plain')) {
+        try {
+          html += '<pre style="white-space:pre-wrap;background:var(--bg-main);padding:14px;border-radius:12px;font-family:var(--font-sans);">' + escapeHtml(decodeURIComponent(docItem.dataUrl.split(',')[1] || '')) + '</pre>';
+        } catch (e) {}
+      }
+      if (docItem.dataUrl) {
+        html += '<div style="margin-top:12px;"><a class="btn btn-primary btn-sm" style="text-decoration:none;" href="' + docItem.dataUrl + '" download="' + escapeHtml(docItem.fileName || 'document') + '">' + escapeHtml(gt('saveBtn')) + '</a></div>';
+      }
+      openModal(docItem.title, html);
+    }
+
+    function renderGuest() {
+      const mount = document.getElementById('guestAppMount');
+      const p = GUEST_DATA.property;
+      const recs = GUEST_DATA.recommendations || [];
+      const docs = GUEST_DATA.documents || [];
+      const cats = ['All', 'Restaurants', 'Cafés', 'Activities', 'Services', 'Emergency'];
+      const filtered = activeCategory === 'All' ? recs.filter(r => r.category !== 'Emergency') : recs.filter(r => r.category === activeCategory);
+      const emergencies = recs.filter(r => r.category === 'Emergency');
+      const mapPlaces = recs.filter(r => typeof r.lat === 'number' && !isNaN(r.lat) && typeof r.lng === 'number' && !isNaN(r.lng));
+
+      mount.innerHTML = `
+        <div class="guest-scroll">
+          <div class="guest-container">
+            <section class="guest-view ${currentTab === 'stay' ? 'active' : ''}" data-guest-view="stay" aria-label="Stay">
+              <div class="stay-header">
+                <div>
+                  <div class="stay-welcome-label">${escapeHtml(p.welcomeLabel || 'Welcome to')}</div>
+                  <h1 class="stay-property-title">${escapeHtml(p.name || '')}</h1>
+                  ${p.tagline ? '<p class="stay-tagline">' + escapeHtml(p.tagline) + '</p>' : ''}
+                </div>
+                ${p.logo ? '<img class="stay-logo" src="' + p.logo + '" alt="Logo" />' : ''}
+              </div>
+              ${p.heroImage ? '<div class="stay-hero-wrap"><img class="stay-hero-img" src="' + p.heroImage + '" alt="' + escapeHtml(p.name) + '" /></div>' : ''}
+              <div class="stay-dates-grid">
+                <div class="stay-time-card">
+                  <div class="stay-time-top"><span>🔑</span><span>${escapeHtml(gt('checkIn'))}</span></div>
+                  <div class="stay-time-value">${escapeHtml(p.checkInTime || '')}</div>
+                  ${p.checkInDate ? '<div class="stay-time-sub">' + escapeHtml(p.checkInDate) + '</div>' : ''}
+                </div>
+                <div class="stay-time-card">
+                  <div class="stay-time-top"><span>🧳</span><span>${escapeHtml(gt('checkOut'))}</span></div>
+                  <div class="stay-time-value">${escapeHtml(p.checkOutTime || '')}</div>
+                  ${p.checkOutDate ? '<div class="stay-time-sub">' + escapeHtml(p.checkOutDate) + '</div>' : ''}
+                </div>
+              </div>
+              <div class="section-heading-row"><h2 class="section-heading">${escapeHtml(gt('essentialInfo'))}</h2><span class="section-sub">${escapeHtml(gt('tapAnyItem'))}</span></div>
+              <div class="essentials-list">
+                <button type="button" class="essential-item" data-ess="access"><div class="essential-left"><div class="essential-icon-box">🗝️</div><div><div class="essential-title">${escapeHtml(gt('essAccess'))}</div><div class="essential-desc">${escapeHtml(gt('essAccessSub'))}</div></div></div><span class="essential-chevron">›</span></button>
+                <button type="button" class="essential-item" data-ess="wifi"><div class="essential-left"><div class="essential-icon-box">📶</div><div><div class="essential-title">${escapeHtml(gt('essWifi'))}</div><div class="essential-desc">${escapeHtml(p.wifiName || '')}</div></div></div><span class="essential-chevron">›</span></button>
+                <button type="button" class="essential-item" data-ess="rules"><div class="essential-left"><div class="essential-icon-box">📋</div><div><div class="essential-title">${escapeHtml(gt('essRules'))}</div><div class="essential-desc">${escapeHtml(gt('essRulesSub'))}</div></div></div><span class="essential-chevron">›</span></button>
+                <button type="button" class="essential-item" data-ess="location"><div class="essential-left"><div class="essential-icon-box">📍</div><div><div class="essential-title">${escapeHtml(gt('essLocation'))}</div><div class="essential-desc">${escapeHtml(p.address || '')}</div></div></div><span class="essential-chevron">›</span></button>
+              </div>
+            </section>
+
+            <section class="guest-view ${currentTab === 'concierge' ? 'active' : ''}" data-guest-view="concierge" aria-label="Concierge">
+              <div class="concierge-banner">
+                <img src="${p.heroImage || ''}" alt="Concierge" />
+                <div class="concierge-banner-overlay">
+                  <h2 class="concierge-banner-title">${escapeHtml(gt('curatedConcierge'))}</h2>
+                  <p class="concierge-banner-sub">${escapeHtml(gt('aroundStay'))} ${escapeHtml(p.name || '')}</p>
+                </div>
+              </div>
+              <div class="category-pills" role="tablist">
+                ${cats.map(c => '<button type="button" class="cat-pill ' + (activeCategory === c ? 'active' : '') + '" data-c="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>').join('')}
+              </div>
+              ${activeCategory !== 'Emergency' ? filtered.map(item => `
+                <article class="rec-card">
+                  ${item.photo ? '<img class="rec-card-img" src="' + item.photo + '" alt="' + escapeHtml(item.title) + '" />' : ''}
+                  <div class="rec-card-body">
+                    <div class="rec-card-top"><h3 class="rec-card-title">${escapeHtml(item.title)}</h3>${item.meta ? '<span class="rec-card-meta">' + escapeHtml(item.meta) + '</span>' : ''}</div>
+                    <p class="rec-card-desc">${escapeHtml(item.description || '')}</p>
+                    <div class="rec-card-footer"><span class="rec-address">${escapeHtml(item.address || '')}</span>${item.url ? '<a class="rec-link-btn" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(gt('openLink')) + '</a>' : ''}</div>
+                  </div>
+                </article>
+              `).join('') : ''}
+              ${(activeCategory === 'All' || activeCategory === 'Emergency') && emergencies.length ? `
+                <div class="section-heading-row"><h3 class="section-heading">${escapeHtml(gt('emergencyContacts'))}</h3></div>
+                ${emergencies.map(em => {
+                  const tel = String(em.address || '').replace(/[^+\d]/g, '');
+                  return '<div class="emergency-card"><div><div class="rec-card-title" style="font-size:14px;">' + escapeHtml(em.title) + '</div><div class="rec-card-desc">' + escapeHtml(em.description || em.meta || '') + '</div><div class="rec-address"><strong>' + escapeHtml(em.address || '') + '</strong></div></div>' + (tel ? '<a class="call-pill-btn" href="tel:' + escapeHtml(tel) + '">' + escapeHtml(gt('callBtn')) + '</a>' : '') + '</div>';
+                }).join('')}
+              ` : ''}
+            </section>
+
+            <section class="guest-view ${currentTab === 'map' ? 'active' : ''}" data-guest-view="map" aria-label="Map">
+              <div class="map-top-card">
+                <div><div class="essential-title">${escapeHtml(p.name || '')}</div><div class="essential-desc">${escapeHtml(p.address || '')}</div></div>
+                <a class="map-dir-btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((p.lat || 0) + ',' + (p.lng || 0))}">${escapeHtml(gt('directionsBtn'))}</a>
+              </div>
+              <div id="guestMap" class="map-canvas-box"></div>
+              <div class="section-heading-row"><h2 class="section-heading">${escapeHtml(gt('mappedPlaces'))}</h2><span class="section-sub">${mapPlaces.length + 1} ${escapeHtml(gt('pinsLabel'))}</span></div>
+              <div class="map-place-row">
+                <div><div class="essential-title">🏠 ${escapeHtml(p.name || '')}</div><div class="essential-desc">${escapeHtml(p.address || '')}</div></div>
+                <a class="map-dir-btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((p.lat || 0) + ',' + (p.lng || 0))}">${escapeHtml(gt('routeBtn'))}</a>
+              </div>
+              ${mapPlaces.map(mp => '<div class="map-place-row"><div><div class="essential-title">' + escapeHtml(mp.title) + ' <span style="font-size:11px;color:var(--accent);font-weight:600;">· ' + escapeHtml(mp.category || '') + '</span></div><div class="essential-desc">' + escapeHtml([mp.address, mp.meta].filter(Boolean).join(' · ')) + '</div></div><a class="map-dir-btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(mp.lat + ',' + mp.lng) + '">' + escapeHtml(gt('routeBtn')) + '</a></div>').join('')}
+            </section>
+
+            <section class="guest-view ${currentTab === 'docs' ? 'active' : ''}" data-guest-view="docs" aria-label="Documents">
+              <div class="section-heading-row" style="margin-top:4px;"><div><h2 class="section-heading" style="font-size:18px;">${escapeHtml(gt('guestDocs'))}</h2><p class="section-sub">${escapeHtml(gt('guestDocsSub'))}</p></div></div>
+              ${docs.length ? docs.map((d, i) => '<div class="doc-card"><div class="essential-left"><div class="doc-icon-badge">' + (d.mimeType && d.mimeType.includes('pdf') ? 'PDF' : 'DOC') + '</div><div><div class="essential-title">' + escapeHtml(d.title) + '</div><div class="essential-desc">' + escapeHtml(d.description || '') + '</div></div></div><div class="doc-actions"><button type="button" class="btn btn-secondary btn-sm" data-d="' + i + '">' + escapeHtml(gt('readBtn')) + '</button>' + (d.dataUrl ? '<a class="btn btn-soft btn-sm" style="text-decoration:none;" href="' + d.dataUrl + '" download="' + escapeHtml(d.fileName || 'doc') + '">' + escapeHtml(gt('saveBtn')) + '</a>' : '') + '</div></div>').join('') : '<div class="stay-time-card"><p class="rec-card-desc" style="margin:0;">No documents added yet.</p></div>'}
+            </section>
+          </div>
+        </div>
+        <nav class="floating-nav-wrap" aria-label="Main Guest Navigation">
+          <div class="floating-nav">
+            <button type="button" class="nav-tab-btn ${currentTab === 'stay' ? 'active' : ''}" data-n="stay"><span>🏠</span><span>${escapeHtml(gt('navStay'))}</span></button>
+            <button type="button" class="nav-tab-btn ${currentTab === 'concierge' ? 'active' : ''}" data-n="concierge"><span>✨</span><span>${escapeHtml(gt('navConcierge'))}</span></button>
+            <button type="button" class="nav-tab-btn ${currentTab === 'map' ? 'active' : ''}" data-n="map"><span>🗺️</span><span>${escapeHtml(gt('navMap'))}</span></button>
+            <button type="button" class="nav-tab-btn ${currentTab === 'docs' ? 'active' : ''}" data-n="docs"><span>📄</span><span>${escapeHtml(gt('navDocs'))}</span></button>
+          </div>
+        </nav>
+      `;
+
+      mount.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { currentTab = b.getAttribute('data-n'); renderGuest(); }));
+      mount.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => { activeCategory = b.getAttribute('data-c'); renderGuest(); }));
+      mount.querySelectorAll('[data-ess]').forEach(b => b.addEventListener('click', () => openEssentialModal(b.getAttribute('data-ess'), GUEST_DATA)));
+      mount.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { const item = docs[Number(b.getAttribute('data-d'))]; if (item) openDocModal(item); }));
+
+      if (currentTab === 'map' && window.L) {
+        setTimeout(() => {
+          const el = document.getElementById('guestMap');
+          if (!el) return;
+          if (mapObj) { mapObj.remove(); mapObj = null; }
+          const lat = Number(p.lat) || 43.5513;
+          const lng = Number(p.lng) || 7.0174;
+          mapObj = L.map(el).setView([lat, lng], 14);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(mapObj);
+          const homePin = L.divIcon({ className: 'home-pin', html: '<div style="width:28px;height:28px;border-radius:50%;background:#303D57;color:#fff;border:3px solid #fff;display:grid;place-items:center;font-size:13px;">🏠</div>', iconSize: [28, 28], iconAnchor: [14, 14] });
+          L.marker([lat, lng], { icon: homePin }).addTo(mapObj).bindPopup('<strong>' + escapeHtml(p.name) + '</strong>');
+          mapPlaces.forEach(mp => {
+            const plPin = L.divIcon({ className: 'pl-pin', html: '<div style="width:20px;height:20px;border-radius:50%;background:#303D57;border:2px solid #E5F5EF;"></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
+            L.marker([mp.lat, mp.lng], { icon: plPin }).addTo(mapObj).bindPopup('<strong>' + escapeHtml(mp.title) + '</strong>');
+          });
+          setTimeout(() => mapObj.invalidateSize(), 120);
+        }, 60);
+      }
+    }
+
+    renderGuest();
+  </script>
+</body>
+</html>
